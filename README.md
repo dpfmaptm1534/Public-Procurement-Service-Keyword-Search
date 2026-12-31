@@ -1,11 +1,31 @@
-# 조달청 검색 서비스 (Bid Stream Viewer)
+# Bid Stream Viewer
 
-실시간으로 **조달청/공공데이터포털 입찰공고**를 수집하여 브라우저에서 **검색·정렬·필터**로 탐색하는 경량 FastAPI 앱입니다.  
-백엔드는 **SSE(Server-Sent Events)** 로 결과를 스트리밍하고, 프론트는 단일 HTML을 렌더링합니다.
+**Real-time public procurement discovery**
 
----
+`Python 3.10+` · `FastAPI` · `SSE` · `ThreadPoolExecutor`
 
-## ✨ 기능
+조달청/공공데이터포털 입찰공고를 병렬 수집하고, 검색·정렬·필터를 통해 탐색하는 경량 웹 애플리케이션입니다. 서버는 Server-Sent Events(SSE)로 수집 결과를 스트리밍합니다.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser["Browser · keyword filters"] --> API["FastAPI /stream"]
+  API --> Workers["Parallel collectors"]
+  Workers --> Source["Public procurement APIs"]
+  Source --> Workers
+  Workers --> API
+  API -->|SSE events| Browser
+```
+
+
+## Engineering focus
+
+- 전체 결과를 기다리지 않고 수집된 행부터 표시하는 SSE 기반 점진적 렌더링.
+- 분류·페이지 병렬 수집 및 TLS 연결 재사용.
+- 키워드 및 마감일 필터를 적용한 결과 탐색.
+
+## 기능
 
 - **실시간 스트리밍(SSE)**: (용역/공사/물품/외자) 분류별 페이지 병렬 수집 → 즉시 테이블에 행 추가
 - **테이블 UI**
@@ -18,7 +38,7 @@
 
 ---
 
-## 📦 요구사항
+## 요구사항
 
 - Python **3.10+**
 - 패키지: `fastapi`, `uvicorn[standard]`, `requests`, `certifi`
@@ -35,7 +55,7 @@ pip install fastapi "uvicorn[standard]" requests certifi
 
 ---
 
-## ⚙️ 환경 변수
+## 환경 변수
 
 | 변수명        | 설명                                                      | 필수 |
 |---------------|-----------------------------------------------------------|:----:|
@@ -46,7 +66,7 @@ pip install fastapi "uvicorn[standard]" requests certifi
 
 ---
 
-## 🚀 실행
+## 실행
 
 ~~~bash
 uvicorn app:app --host 0.0.0.0 --port 8000
@@ -57,7 +77,7 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 
 ---
 
-## 🔌 엔드포인트
+## 엔드포인트
 
 ### `GET /`
 단일 HTML 페이지(UI).  
@@ -101,7 +121,7 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 
 ---
 
-## 🧩 프론트 동작
+## 프론트 동작
 
 - **키워드 칩**: Tab/Enter로 추가, 붙여넣기 시 `탭/쉼표/줄바꿈` 기준 분할 → 일괄 추가  
 - **검색**: 제목/발주처/분류/계약방식/공고번호/날짜 전체 텍스트 매칭  
@@ -110,7 +130,7 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 
 ---
 
-## 🛠️ 서버 로직 핵심
+## 서버 로직 핵심
 
 ~~~python
 # ENDPOINTS
@@ -131,7 +151,7 @@ ENDPOINTS = {
 
 ---
 
-## 🔧 커스터마이징
+## 커스터마이징
 
 ~~~python
 # 초기 칩
@@ -157,7 +177,7 @@ app.add_middleware(
 
 ---
 
-## 🧪 빠른 테스트
+## 빠른 테스트
 
 헬스체크:
 ~~~bash
@@ -181,7 +201,7 @@ curl -N "http://127.0.0.1:8000/stream?keywords=AI,하수&days=7&workers=8"
 
 ---
 
-## 🧯 트러블슈팅
+## 트러블슈팅
 
 - **응답 200인데 화면 비어 있음** → 키워드가 너무 좁을 수 있음. 키워드를 비우고 재시도.  
 - **간헐적 에러 메시지** → 공공 API 속도/일시 오류(내장 재시도 있음). 일시적이면 자동 회복.  
